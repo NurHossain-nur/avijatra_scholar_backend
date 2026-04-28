@@ -6,7 +6,9 @@ const Groq = require('groq-sdk');
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 // Note: You will need your auth middleware here to get req.user.id
 
-router.post('/save-and-generate-quiz', async (req, res) => {
+const { protect } = require('../middleware/authMiddleware');
+
+router.post('/save-and-generate-quiz', protect, async (req, res) => {
     try {
         // 1. Extract the new fields from req.body
         const { title, language, fullMarkdown, keywords, department, level, semester } = req.body;
@@ -76,7 +78,7 @@ router.post('/save-and-generate-quiz', async (req, res) => {
 
 
 // Fetch a specific quiz by its ID
-router.get('/quiz/:id', async (req, res) => {
+router.get('/quiz/:id', protect, async (req, res) => {
     try {
         // Find the quiz and populate the noteId so we can show the Lecture Title in the UI
         const quiz = await Quiz.findById(req.params.id).populate('noteId', 'title');
@@ -94,9 +96,9 @@ router.get('/quiz/:id', async (req, res) => {
 // --------------------------
 
 // Fetch all notes for the dashboard WITH their associated Quiz IDs
-router.get('/my-notes', async (req, res) => {
+router.get('/my-notes', protect, async (req, res) => {
     try {
-        const userId = req.user?.id || "64f1b2c3d4e5f6a7b8c9d0e1"; 
+        const userId = req.user?.id; 
         
         // Use .lean() so we can easily attach new properties to the MongoDB object
         const notes = await Note.find({ userId }).sort({ createdAt: -1 }).lean();

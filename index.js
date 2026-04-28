@@ -64,16 +64,20 @@ const processCompleteAudioFile = async (socketId, audioBlob) => {
         const tempFilePath = path.join(__dirname, `temp_${socketId}_${Date.now()}.webm`);
         fs.writeFileSync(tempFilePath, Buffer.from(audioBlob));
 
-        const transcription = await groq.audio.transcriptions.create({
-            file: fs.createReadStream(tempFilePath),
-            model: "whisper-large-v3",
-            prompt: "The subject might be Physics, Computer Science, or Engineering.",
-            response_format: "json",
-            // language: "en", // Force English to prevent weird hallucinations
-        });
-
-        // Delete the temp file immediately to save space
-        fs.unlinkSync(tempFilePath);
+        let transcription;
+        try {
+            transcription = await groq.audio.transcriptions.create({
+                file: fs.createReadStream(tempFilePath),
+                model: "whisper-large-v3",
+                prompt: "The subject might be Physics, Computer Science, or Engineering.",
+                response_format: "json",
+            });
+        } finally {
+            // FINALLY ALWAYS runs, guaranteeing the file is deleted even on API crashes
+            if (fs.existsSync(tempFilePath)) {
+                fs.unlinkSync(tempFilePath);
+            }
+        }
 
         const rawText = transcription.text.trim();
         console.log(`📝 Groq Heard: "${rawText}"`);
